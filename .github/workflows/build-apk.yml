@@ -20,11 +20,21 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build debug APK
-        run: gradle :app:assembleDebug
+      - name: Prepare persistent signing key
+        env:
+          DAYMARK_KEYSTORE_BASE64: ${{ secrets.DAYMARK_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$DAYMARK_KEYSTORE_BASE64" || { echo "Missing GitHub secret DAYMARK_KEYSTORE_BASE64"; exit 1; }
+          echo "$DAYMARK_KEYSTORE_BASE64" | base64 --decode > app/daymark-release.jks
+      - name: Build signed APK
+        env:
+          DAYMARK_STORE_PASSWORD: ${{ secrets.DAYMARK_STORE_PASSWORD }}
+          DAYMARK_KEY_ALIAS: ${{ secrets.DAYMARK_KEY_ALIAS }}
+          DAYMARK_KEY_PASSWORD: ${{ secrets.DAYMARK_KEY_PASSWORD }}
+        run: gradle :app:assembleRelease
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Daymark-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: Daymark-signed-apk
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
