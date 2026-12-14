@@ -11,26 +11,15 @@ android {
         applicationId = "com.daymark.app"
         minSdk = 23
         targetSdk = 28
-        versionCode = 2
-        versionName = "1.1"
-    }
-
-    signingConfigs {
-        create("stable") {
-            storeFile = rootProject.file("daymark-release.jks")
-            storePassword = System.getenv("DAYMARK_STORE_PASSWORD") ?: ""
-            keyAlias = System.getenv("DAYMARK_KEY_ALIAS") ?: ""
-            keyPassword = System.getenv("DAYMARK_KEY_PASSWORD") ?: ""
-        }
+        versionCode = 3
+        versionName = "1.2"
     }
 
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("stable")
         }
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("stable")
         }
     }
 
