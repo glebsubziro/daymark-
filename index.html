@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101010"><title>Daymark</title>
+<style>
+:root{color-scheme:dark;--bg:#101010;--panel:#1b1b1b;--muted:#999;--orange:#ff8a24;--line:#303030}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f5f5f5;font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+.app{max-width:560px;margin:auto;padding:22px 16px 36px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.brand{font-size:26px;font-weight:850}.brand b{color:var(--orange)}.sub{color:var(--muted);font-size:12px}
+.pill{border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:8px 10px;font-size:11px;color:#ddd}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:15px;margin:12px 0}
+.monthbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.monthbar button,.action{background:#292929;color:white;border:0;border-radius:10px;padding:10px 13px;font-size:15px}
+.month{font-weight:750;text-transform:capitalize}.days{display:flex;flex-direction:column;gap:7px}
+.day{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;border:1px solid #303030;background:#242424;color:#f5f5f5;border-radius:12px;padding:11px 13px}
+.day.selected{border-color:var(--orange);background:#382313}.day.today .date{color:var(--orange)}
+.date{font-weight:700}.weekday{font-size:12px;color:var(--muted);margin-top:2px}.badge{min-width:28px;text-align:center;border-radius:20px;background:#3b2a1b;color:#ffad62;padding:5px 8px;font-weight:800}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.count{font-size:25px;color:var(--orange);font-weight:800}
+.actions{display:flex;gap:8px;margin-top:13px}.actions button{flex:1}.primary{background:var(--orange);color:#1b1008;font-weight:800}
+.title{font-weight:750;margin-bottom:12px}.stats{display:grid;grid-template-columns:1fr 1fr;gap:9px}.stat{background:#242424;border-radius:12px;padding:12px}.stat strong{display:block;color:var(--orange);font-size:23px}.stat span{font-size:11px;color:var(--muted)}
+.hint{font-size:12px;line-height:1.5;color:var(--muted)}#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#333;padding:10px 15px;border-radius:99px;display:none;font-size:13px}
+button{cursor:pointer}
+</style></head><body><main class="app">
+<header class="top"><div><div class="brand">Day<b>mark</b></div><div class="sub">Твой личный календарь</div></div><div class="pill">● Только на этом устройстве</div></header>
+<section class="panel"><div class="monthbar"><button id="prev">‹</button><div class="month" id="month"></div><button id="next">›</button></div><div class="days" id="days"></div></section>
+<section class="panel"><div class="row"><div><div class="sub">ВЫБРАННЫЙ ДЕНЬ</div><div id="selectedDate" class="date"></div></div><div class="count" id="dayCount">0</div></div><div class="sub">отметок за день</div><div class="actions"><button class="action primary" id="add">＋ Добавить</button><button class="action" id="remove">− Удалить одну</button></div></section>
+<section class="panel"><div class="title">Статистика</div><div class="stats"><div class="stat"><strong id="total">0</strong><span>Всего отметок</span></div><div class="stat"><strong id="active">0</strong><span>Дней с отметками</span></div><div class="stat"><strong id="currentGap">0</strong><span>Дней без отметок подряд</span></div><div class="stat"><strong id="bestGap">0</strong><span>Самый длинный перерыв</span></div></div></section>
+<section class="panel"><div class="title">Приватность</div><div class="hint">Записи остаются в памяти приложения на этом телефоне. Они не синхронизируются и не отправляются в интернет. Не очищай данные Daymark, если хочешь сохранить историю.</div></section>
+</main><div id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);let cursor=new Date();cursor.setDate(1);let selected=new Date();let data=JSON.parse(localStorage.getItem('daymark-v1')||'{}');
+const key=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const save=()=>localStorage.setItem('daymark-v1',JSON.stringify(data));window.daymarkSave=save;
+const fmt=d=>d.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});
+function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',1600)}
+function render(){
+ $('month').textContent=cursor.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
+ $('days').innerHTML='';
+ const totalDays=new Date(cursor.getFullYear(),cursor.getMonth()+1,0).getDate();
+ for(let n=1;n<=totalDays;n++){
+  const d=new Date(cursor.getFullYear(),cursor.getMonth(),n),k=key(d),v=data[k]||0,e=document.createElement('button');
+  e.className='day'+(key(d)===key(new Date())?' today':'')+(key(d)===key(selected)?' selected':'');
+  const left=document.createElement('div'),date=document.createElement('div'),weekday=document.createElement('div');
+  date.className='date';date.textContent=n+' '+d.toLocaleDateString('ru-RU',{month:'long'});
+  weekday.className='weekday';weekday.textContent=d.toLocaleDateString('ru-RU',{weekday:'long'});
+  left.append(date,weekday);const badge=document.createElement('span');badge.className='badge';badge.textContent=v;
+  e.append(left,badge);e.onclick=()=>{selected=d;render()};$('days').append(e);
+ }
+ $('selectedDate').textContent=fmt(selected);$('dayCount').textContent=data[key(selected)]||0;stats();
+}
+function stats(){
+ const vals=Object.values(data),total=vals.reduce((a,b)=>a+b,0),active=vals.filter(v=>v>0).length;
+ $('total').textContent=total;$('active').textContent=active;
+ let today=new Date();today.setHours(0,0,0,0);let gap=0,d=new Date(today);
+ while(!(data[key(d)]>0)&&gap<4000){gap++;d.setDate(d.getDate()-1)}
+ $('currentGap').textContent=gap;
+ const dates=Object.keys(data).filter(k=>data[k]>0).sort();let best=0,prev=null;
+ for(const k of dates){const dt=new Date(k+'T00:00:00');if(prev){const diff=Math.round((dt-prev)/86400000);best=Math.max(best,diff-1)}prev=dt}
+ $('bestGap').textContent=best;
+}
+$('prev').onclick=()=>{cursor.setMonth(cursor.getMonth()-1);render()};
+$('next').onclick=()=>{cursor.setMonth(cursor.getMonth()+1);render()};
+$('add').onclick=()=>{const k=key(selected);data[k]=(data[k]||0)+1;save();render();toast('Отметка добавлена')};
+$('remove').onclick=()=>{const k=key(selected);if(data[k]){data[k]--;if(!data[k])delete data[k];save();render();toast('Отметка удалена')}else toast('На этот день отметок нет')};
+render();
+</script></body></html>

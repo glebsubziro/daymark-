@@ -1,0 +1,1 @@
+Personal project template. Review and sign a release build before distributing outside your own device.
